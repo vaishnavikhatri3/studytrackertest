@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Study Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@phosphor-icons/web@2.0.3"></script>
+  <style>
+    :root {
+      --bg: #FAF8F5;
+      --surface: #FFFFFF;
+      --primary: #5C6BC0;
+      --primary-light: #7986CB;
+      --secondary: #78909C;
+      --accent: #EF5350;
+      --success: #66BB6A;
+      --text-primary: #37474F;
+      --text-secondary: #78909C;
+      --shadow-sm: 0 2px 8px rgba(55, 71, 79, 0.08);
+      --shadow-md: 0 4px 16px rgba(55, 71, 79, 0.12);
+      --shadow-lg: 0 8px 32px rgba(55, 71, 79, 0.16);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 24px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.6;
+      background-image: radial-gradient(circle, #E0E0E0 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 40px 24px;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    header h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2.5rem;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    header p {
+      color: var(--text-secondary);
+      font-size: 1rem;
+    }
+
+    /* Timer Section */
+    .timer-section {
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      padding: 48px 32px;
+      text-align: center;
+      margin-bottom: 32px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .timer-section::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary), var(--primary-light));
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .timer-section.running::before {
+      opacity: 1;
+    }
+
+    .subject-selector {
+      margin-bottom: 24px;
+    }
+
+    .subject-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      background: var(--bg);
+      border-radius: var(--radius-lg);
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border: 2px solid transparent;
+    }
+
+    .subject-pill:hover {
+      border-color: var(--primary);
+    }
+
+    .subject-pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    .subject-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-lg);
+      padding: 8px;
+      min-width: 200px;
+      z-index: 100;
+      display: none;
+    }
+
+    .subject-dropdown.active {
+      display: block;
+    }
+
+    .subject-dropdown button {
+      width: 100%;
+      padding: 10px 16px;
+      border: none;
+      background: none;
+      text-align: left;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: background 0.15s ease;
+    }
+
+    .subject-dropdown button:hover {
+      background: var(--bg);
+    }
+
+    .subject-dropdown button.selected {
+      background: rgba(92, 107, 192, 0.1);
+      color: var(--primary);
+      font-weight: 500;
+    }
+
+    .timer-display {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 4.5rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin-bottom: 32px;
+      letter-spacing: 2px;
+      transition: color 0.3s ease;
+    }
+
+    .timer-section.running .timer-display {
+      color: var(--primary);
+    }
+
+    .timer-section.paused .timer-display {
+      color: var(--secondary);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    .timer-section.running .timer-display {
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 32px;
+      border-radius: var(--radius-sm);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border: 2px solid transparent;
+      min-width: 120px;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-light);
+      border-color: var(--primary-light);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: white;
+      border-color: var(--success);
+    }
+
+    .btn-success:hover {
+      background: #4CAF50;
+      border-color: #4CAF50;
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--secondary);
+      border-color: var(--secondary);
+    }
+
+    .btn-outline:hover {
+      background: var(--secondary);
+      color: white;
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .btn-danger:hover {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Stats Section */
+    .stats-section {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 24px;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .stat-card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
+
+    .stat-card i {
+      font-size: 2rem;
+      color: var(--primary);
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .stat-card .value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.75rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .stat-card .label {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Sessions Section */
+    .sessions-section {
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 24px;
+    }
+
+    .sessions-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .sessions-header h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.5rem;
+    }
+
+    .clear-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 0.85rem;
+      cursor: pointer;
+      opacity: 0.7;
+      transition: opacity 0.15s ease;
+    }
+
+    .clear-btn:hover {
+      opacity: 1;
+    }
+
+    .sessions-list {
+      list-style: none;
+    }
+
+    .session-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      transition: background 0.15s ease;
+    }
+
+    .session-item:hover {
+      background: var(--bg);
+    }
+
+    .session-info {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .session-subject {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+    }
+
+    .session-subject .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .session-duration {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95rem;
+      color: var(--primary);
+    }
+
+    .session-time {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .session-delete {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 8px;
+      border-radius: var(--radius-sm);
+      transition: all 0.15s ease;
+      opacity: 0;
+    }
+
+    .session-item:hover .session-delete {
+      opacity: 1;
+    }
+
+    .session-delete:hover {
+      background: rgba(239, 83, 80, 0.1);
+      color: var(--accent);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--text-secondary);
+    }
+
+    .empty-state i {
+      font-size: 3rem;
+      margin-bottom: 16px;
+      opacity: 0.5;
+    }
+
+    .empty-state p {
+      font-size: 1rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .container {
+        padding: 24px 16px;
+      }
+
+      header h1 {
+        font-size: 2rem;
+      }
+
+      .timer-display {
+        font-size: 3rem;
+      }
+
+      .timer-section {
+        padding: 32px 20px;
+      }
+
+      .controls {
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        flex: 1;
+        min-width: 100px;
+      }
+
+      .stats-section {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Study Tracker</h1>
+      <p>Focus on learning, we'll track the time</p>
+    </header>
+
+    <section class="timer-section" id="timerSection">
+      <div class="subject-selector">
+        <button class="subject-pill" id="subjectPill">
+          <span class="dot"></span>
+          <span id="selectedSubject">Math</span>
+          <i class="ph ph-caret-down"></i>
+        </button>
+        <div class="subject-dropdown" id="subjectDropdown">
+          <!-- Subjects populated by JS -->
+        </div>
+      </div>
+
+      <div class="timer-display" id="timerDisplay">00:00:00</div>
+
+      <div class="controls">
+        <button class="btn btn-primary" id="startBtn">
+          <i class="ph ph-play"></i>
+          Start
+        </button>
+        <button class="btn btn-outline" id="pauseBtn" style="display: none;">
+          <i class="ph ph-pause"></i>
+          Pause
+        </button>
+        <button class="btn btn-danger" id="stopBtn" style="display: none;">
+          <i class="ph ph-stop"></i>
+          Stop
+        </button>
+      </div>
+    </section>
+
+    <section class="stats-section">
+      <div class="stat-card">
+        <i class="ph ph-clock"></i>
+        <div class="value" id="todayTime">0h 0m</div>
+        <div class="label">Today's Study</div>
+      </div>
+      <div class="stat-card">
+        <i class="ph ph-check-circle"></i>
+        <div class="value" id="todaySessions">0</div>
+        <div class="label">Sessions Today</div>
+      </div>
+      <div class="stat-card">
+        <i class="ph ph-fire"></i>
+        <div class="value" id="currentStreak">0</div>
+        <div class="label">Day Streak</div>
+      </div>
+      <div class="stat-card">
+        <i class="ph ph-chart-line"></i>
+        <div class="value" id="avgSession">0m</div>
+        <div class="label">Avg Session</div>
+      </div>
+    </section>
+
+    <section class="sessions-section">
+      <div class="sessions-header">
+        <h2>Recent Sessions</h2>
+        <button class="clear-btn" id="clearAllBtn">Clear All</button>
+      </div>
+      <ul class="sessions-list" id="sessionsList">
+        <!-- Sessions populated by JS -->
+      </ul>
+    </section>
+  </div>
+
+  <script>
+    // State
+    let state = {
+      isRunning: false,
+      isPaused: false,
+      elapsedSeconds: 0,
+      startTime: null,
+      selectedSubject: 'Math',
+      sessions: [],
+      subjects: ['Math', 'Science', 'Language', 'History', 'Programming', 'Other']
+    };
+
+    // Subject colors
+    const subjectColors = {
+      'Math': '#5C6BC0',
+      'Science': '#26A69A',
+      'Language': '#AB47BC',
+      'History': '#8D6E63',
+      'Programming': '#42A5F5',
+      'Other': '#78909C'
+    };
+
+    // DOM Elements
+    const timerSection = document.getElementById('timerSection');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const subjectPill = document.getElementById('subjectPill');
+    const subjectDropdown = document.getElementById('subjectDropdown');
+    const selectedSubjectEl = document.getElementById('selectedSubject');
+    const sessionsList = document.getElementById('sessionsList');
+    const todayTimeEl = document.getElementById('todayTime');
+    const todaySessionsEl = document.getElementById('todaySessions');
+    const currentStreakEl = document.getElementById('currentStreak');
+    const avgSessionEl = document.getElementById('avgSession');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+
+    // Initialize
+    function init() {
+      loadState();
+      renderSubjects();
+      renderSessions();
+      updateStats();
+      restoreTimerState();
+    }
+
+    // Load from localStorage
+    function loadState() {
+      const saved = localStorage.getItem('studyTracker');
+      if (saved) {
+        const data = JSON.parse(saved);
+        state.sessions = data.sessions || [];
+        state.subjects = data.subjects || state.subjects;
+        state.selectedSubject = data.selectedSubject || 'Math';
+      }
+    }
+
+    // Save to localStorage
+    function saveState() {
+      localStorage.setItem('studyTracker', JSON.stringify({
+        sessions: state.sessions,
+        subjects: state.subjects,
+        selectedSubject: state.selectedSubject
+      }));
+    }
+
+    // Timer interval
+    let timerInterval = null;
+
+    function formatTime(seconds) {
+      const h = Math.floor(seconds / 3600);
+      const m = Math.floor((seconds % 3600) / 60);
+      const s = seconds % 60;
+      return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    }
+
+    function startTimer() {
+      state.isRunning = true;
+      state.isPaused = false;
+      state.startTime = Date.now() - (state.elapsedSeconds * 1000);
+      
+      timerSection.classList.add('running');
+      timerSection.classList.remove('paused');
+      
+      startBtn.style.display = 'none';
+      pauseBtn.style.display = 'inline-flex';
+      stopBtn.style.display = 'inline-flex';
+      
+      timerInterval = setInterval(() => {
+        state.elapsedSeconds = Math.floor((Date.now() - state.startTime) / 1000);
+        timerDisplay.textContent = formatTime(state.elapsedSeconds);
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      state.isPaused = true;
+      state.isRunning = false;
+      
+      timerSection.classList.remove('running');
+      timerSection.classList.add('paused');
+      
+      clearInterval(timerInterval);
+      
+      pauseBtn.innerHTML = '<i class="ph ph-play"></i> Resume';
+      startBtn.style.display = 'none';
+    }
+
+    function resumeTimer() {
+      state.isPaused = false;
+      state.isRunning = true;
+      state.startTime = Date.now() - (state.elapsedSeconds * 1000);
+      
+      timerSection.classList.add('running');
+      timerSection.classList.remove('paused');
+      
+      pauseBtn.innerHTML = '<i class="ph ph-pause"></i> Pause';
+      
+      timerInterval = setInterval(() => {
+        state.elapsedSeconds = Math.floor((Date.now() - state.startTime) / 1000);
+        timerDisplay.textContent = formatTime(state.elapsedSeconds);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      // Save session if there's time
+      if (state.elapsedSeconds >= 60) { // At least 1 minute
+        const session = {
+          id: Date.now().toString(),
+          subject: state.selectedSubject,
+          duration: state.elapsedSeconds,
+          date: new Date().toISOString()
+        };
+        state.sessions.unshift(session);
+        saveState();
+        renderSessions();
+        updateStats();
+      }
+      
+      // Reset state
+      clearInterval(timerInterval);
+      state.isRunning = false;
+      state.isPaused = false;
+      const finalTime = state.elapsedSeconds;
+      state.elapsedSeconds = 0;
+      
+      // Show final time briefly, then reset display
+      timerDisplay.textContent = formatTime(finalTime);
+      timerSection.classList.remove('running', 'paused');
+      
+      setTimeout(() => {
+        timerDisplay.textContent = '00:00:00';
+        startBtn.style.display = 'inline-flex';
+        pauseBtn.style.display = 'none';
+        pauseBtn.innerHTML = '<i class="ph ph-pause"></i> Pause';
+        stopBtn.style.display = 'none';
+      }, 1500);
+    }
+
+    function restoreTimerState() {
+      const savedTimer = sessionStorage.getItem('timerState');
+      if (savedTimer) {
+        const timerData = JSON.parse(savedTimer);
+        state.selectedSubject = timerData.subject;
+        selectedSubjectEl.textContent = state.selectedSubject;
+        
+        if (timerData.isRunning || timerData.isPaused) {
+          state.elapsedSeconds = timerData.elapsedSeconds;
+          timerDisplay.textContent = formatTime(state.elapsedSeconds);
+          
+          if (timerData.isRunning) {
+            startTimer();
+          } else {
+            state.isPaused = true;
+            timerSection.classList.add('paused');
+            pauseBtn.innerHTML = '<i class="ph ph-play"></i> Resume';
+            startBtn.style.display = 'none';
+            pauseBtn.style.display = 'inline-flex';
+            stopBtn.style.display = 'inline-flex';
+          }
+        }
+      }
+    }
+
+    function saveTimerState() {
+      sessionStorage.setItem('timerState', JSON.stringify({
+        isRunning: state.isRunning,
+        isPaused: state.isPaused,
+        elapsedSeconds: state.elapsedSeconds,
+        subject: state.selectedSubject
+      }));
+    }
+
+    // Render subjects dropdown
+    function renderSubjects() {
+      subjectDropdown.innerHTML = state.subjects.map(subject => `
+        <button class="${subject === state.selectedSubject ? 'selected' : ''}" data-subject="${subject}">
+          ${subject}
+        </button>
+      `).join('');
+      
+      selectedSubjectEl.textContent = state.selectedSubject;
+    }
+
+    // Render sessions list
+    function renderSessions() {
+      if (state.sessions.length === 0) {
+        sessionsList.innerHTML = `
+          <li class="empty-state">
+            <i class="ph ph-book-open"></i>
+            <p>No study sessions yet. Start your first session!</p>
+          </li>
+        `;
+        return;
+      }
+      
+      const recentSessions = state.sessions.slice(0, 10);
+      sessionsList.innerHTML = recentSessions.map(session => {
+        const date = new Date(session.date);
+        const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const dateStr = date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        
+        const durationMin = Math.floor(session.duration / 60);
+        const durationStr = durationMin >= 60 
+          ? `${Math.floor(durationMin / 60)}h ${durationMin % 60}m` 
+          : `${durationMin}m`;
+        
+        const color = subjectColors[session.subject] || subjectColors['Other'];
+        
+        return `
+          <li class="session-item" data-id="${session.id}">
+            <div class="session-info">
+              <div class="session-subject">
+                <span class="dot" style="background: ${color}"></span>
+                ${session.subject}
+              </div>
+              <span class="session-duration">${durationStr}</span>
+            </div>
+            <div>
+              <span class="session-time">${dateStr}, ${timeStr}</span>
+              <button class="session-delete" data-id="${session.id}">
+                <i class="ph ph-x"></i>
+              </button>
+            </div>
+          </li>
+        `;
+      }).join('');
+    }
+
+    // Update stats
+    function updateStats() {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      const todaySessions = state.sessions.filter(s => {
+        const sessionDate = new Date(s.date);
+        sessionDate.setHours(0, 0, 0, 0);
+        return sessionDate.getTime() === today.getTime();
+      });
+      
+      const totalSeconds = todaySessions.reduce((sum, s) => sum + s.duration, 0);
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      
+      todayTimeEl.textContent = `${hours}h ${minutes}m`;
+      todaySessionsEl.textContent = todaySessions.length;
+      
+      // Calculate streak
+      let streak = 0;
+      const currentDate = new Date();
+      currentDate.setHours(0, 0, 0, 0);
+      
+      while (true) {
+        const dayStart = new Date(currentDate);
+        const dayEnd = new Date(currentDate);
+        dayEnd.setDate(dayEnd.getDate() + 1);
+        
+        const hasSession = state.sessions.some(s => {
+          const sessionDate = new Date(s.date);
+          return sessionDate >= dayStart && sessionDate < dayEnd;
+        });
+        
+        if (hasSession) {
+          streak++;
+          currentDate.setDate(currentDate.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+      
+      currentStreakEl.textContent = streak;
+      
+      // Average session
+      if (state.sessions.length > 0) {
+        const avgSeconds = state.sessions.reduce((sum, s) => sum + s.duration, 0) / state.sessions.length;
+        const avgMinutes = Math.floor(avgSeconds / 60);
+        avgSessionEl.textContent = `${avgMinutes}m`;
+      }
+    }
+
+    // Event listeners
+    startBtn.addEventListener('click', () => {
+      if (state.isPaused) {
+        resumeTimer();
+      } else {
+        startTimer();
+      }
+      saveTimerState();
+    });
+
+    pauseBtn.addEventListener('click', () => {
+      if (state.isRunning) {
+        pauseTimer();
+      } else {
+        resumeTimer();
+      }
+      saveTimerState();
+    });
+
+    stopBtn.addEventListener('click', () => {
+      stopTimer();
+      sessionStorage.removeItem('timerState');
+    });
+
+    subjectPill.addEventListener('click', (e) => {
+      e.stopPropagation();
+      subjectDropdown.classList.toggle('active');
+    });
+
+    document.addEventListener('click', () => {
+      subjectDropdown.classList.remove('active');
+    });
+
+    subjectDropdown.addEventListener('click', (e) => {
+      if (e.target.tagName === 'BUTTON') {
+        state.selectedSubject = e.target.dataset.subject;
+        renderSubjects();
+        saveState();
+        saveTimerState();
+        subjectDropdown.classList.remove('active');
+      }
+    });
+
+    sessionsList.addEventListener('click', (e) => {
+      const deleteBtn = e.target.closest('.session-delete');
+      if (deleteBtn) {
+        const id = deleteBtn.dataset.id;
+        state.sessions = state.sessions.filter(s => s.id !== id);
+        saveState();
+        renderSessions();
+        updateStats();
+      }
+    });
+
+    clearAllBtn.addEventListener('click', () => {
+      if (confirm('Are you sure you want to clear all sessions?')) {
+        state.sessions = [];
+        saveState();
+        renderSessions();
+        updateStats();
+      }
+    });
+
+    // Auto-save timer state every second while running
+    setInterval(() => {
+      if (state.isRunning || state.isPaused) {
+        saveTimerState();
+      }
+    }, 1000);
+
+    // Initialize app
+    init();
+  </script>
+</body>
+</html>
